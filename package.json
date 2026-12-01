@@ -1,0 +1,36 @@
+{
+  "name": "kleinanzeigen-watcher",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@11.26.0",
+  "engines": {
+    "node": ">=24.21.0 <25"
+  },
+  "scripts": {
+    "build": "tsc",
+    "check": "tsc --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --test .test-build/test/*.test.js",
+    "start": "node dist/main.js",
+    "runner": "node dist/runner.js",
+    "check-config": "node dist/main.js check-config",
+    "format": "prettier --write src test scripts/*.mjs package.json tsconfig*.json compose.yaml README.md",
+    "format:check": "prettier --check src test scripts/*.mjs package.json tsconfig*.json compose.yaml README.md",
+    "spike:jev": "tsc && node dist/spikes/jev/cli.js",
+    "benchmark:jev": "tsc && node dist/spikes/jev/benchmark.js",
+    "benchmark:jev:score": "tsc && node dist/spikes/jev/benchmark-score.js",
+    "benchmark:jev:review": "tsc && node dist/spikes/jev/benchmark-review.js",
+    "benchmark:jev:replay": "tsc && node dist/spikes/jev/benchmark-replay.js"
+  },
+  "dependencies": {
+    "ajv": "8.20.0",
+    "entities": "8.1.0",
+    "sharp": "0.35.4"
+  },
+  "devDependencies": {
+    "@types/node": "24.13.4",
+    "prettier": "3.9.6",
+    "typescript": "7.0.2"
+  }
+}

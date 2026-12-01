@@ -1,0 +1,10 @@
+.git
+.scratch
+node_modules
+dist
+.env
+secrets
+state
+*.sqlite*
+docs
+.test-build
