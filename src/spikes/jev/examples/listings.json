@@ -1,0 +1,58 @@
+[
+  {
+    "id": "synthetic-supported",
+    "url": "",
+    "title": "Fictional test laptop — not an actual offer",
+    "description": "Voll funktionsfähiger Laptop. Ryzen 7 PRO 5850U mit 8 physischen Kernen, 32 GB DDR4 RAM installiert, 512 GB SSD eingebaut. Im Dauerbetrieb als Linux-Server getestet. Keine Defekte. Kosmetische Gebrauchsspuren. Versand möglich.",
+    "price": 300,
+    "priceType": "FIXED",
+    "currency": "EUR",
+    "location": "Berlin",
+    "published": null,
+    "images": [],
+    "attributes": ["Zustand: Gut"],
+    "shipping": "Versand möglich"
+  },
+  {
+    "id": "synthetic-insufficient-ram",
+    "url": "",
+    "title": "Fictional test laptop — not an actual offer",
+    "description": "Voll funktionsfähiger Laptop. Ryzen 7 PRO 5850U mit 8 physischen Kernen, 16 GB DDR4 RAM installiert, 512 GB SSD eingebaut. Im Dauerbetrieb als Linux-Server getestet. Keine Defekte. Kosmetische Gebrauchsspuren. Versand möglich.",
+    "price": 300,
+    "priceType": "FIXED",
+    "currency": "EUR",
+    "location": "Berlin",
+    "published": null,
+    "images": [],
+    "attributes": ["Zustand: Gut"],
+    "shipping": "Versand möglich"
+  },
+  {
+    "id": "synthetic-accessory",
+    "url": "",
+    "title": "Nur Laptop-Netzteil",
+    "description": "Nur ein Netzteil, kein Laptop enthalten.",
+    "price": 300,
+    "priceType": "FIXED",
+    "currency": "EUR",
+    "location": "Berlin",
+    "published": null,
+    "images": [],
+    "attributes": ["Zustand: Gut"],
+    "shipping": "Versand möglich"
+  },
+  {
+    "id": "synthetic-sparse",
+    "url": "",
+    "title": "Fictional test laptop — not an actual offer",
+    "description": "Laptop zu verkaufen.",
+    "price": 300,
+    "priceType": "FIXED",
+    "currency": "EUR",
+    "location": "Berlin",
+    "published": null,
+    "images": [],
+    "attributes": ["Zustand: Gut"],
+    "shipping": "Versand möglich"
+  }
+]

@@ -1,0 +1,44 @@
+{
+  "original": "/watch laptop 32GB DDR4 oder DDR5 mit mindestens 8 Kernen, als agent server zum dauerlaufen. Mit Versand oder Berlin Umfeld. bis 350 EUR. Mit SSD.",
+  "amendments": [],
+  "criteria": {
+    "name": "Laptop als Agent-Server mit 32 GB RAM",
+    "summary": "Gesucht wird ein Laptop mit 32 GB DDR4- oder DDR5-RAM, mindestens 8 Kernen und SSD, geeignet zum Dauerbetrieb als Agent-Server. Budget: höchstens 350 € für den Artikel, Versandkosten ausgeschlossen. Versand ist akzeptabel; alternativ Berlin und Umgebung (5 km). Deutschlandweite Suche mit diesen Ortsoptionen. Abruf deutschlandweit; außerhalb Berlin und 5 km Umkreis nur mit Versand.",
+    "queries": ["Laptop 32GB", "Notebook 32GB"],
+    "maxPrice": 350,
+    "totalBudget": false,
+    "bargain": false,
+    "location": null,
+    "radiusKm": null,
+    "requirements": [
+      "Geeignet zum Dauerlaufen als Agent-Server",
+      "Funktionstüchtig und nutzbar; kosmetische Gebrauchsspuren sind zulässig",
+      "Versand ist akzeptabel; alternativ Abholung in Berlin und Umgebung",
+      "Versand möglich ODER Abholung in Berlin und 5 km Umkreis."
+    ],
+    "nonNegotiables": [
+      {
+        "requirement": "Das Gerät muss 32 GB Arbeitsspeicher besitzen.",
+        "research": true
+      },
+      {
+        "requirement": "Der Arbeitsspeicher muss DDR4 oder DDR5 sein.",
+        "research": true
+      },
+      {
+        "requirement": "Das Gerät muss mindestens 8 Kerne besitzen.",
+        "research": true
+      },
+      {
+        "requirement": "Das Gerät muss mit einer SSD ausgestattet sein.",
+        "research": true
+      },
+      {
+        "requirement": "Der Artikelpreis darf höchstens 350 € betragen; Versandkosten sind davon ausgenommen.",
+        "research": false
+      }
+    ],
+    "intervalMinutes": 15,
+    "nationwideShipping": true
+  }
+}

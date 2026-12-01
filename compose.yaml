@@ -1,0 +1,98 @@
+name: kleinanzeigen-watcher
+services:
+  app:
+    image: kleinanzeigen-watcher-app
+    build:
+      context: .
+      target: app
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 45s
+    environment:
+      TELEGRAM_TOKEN_FILE: /run/secrets/telegram-token
+      TELEGRAM_OWNER_ID_FILE: /run/secrets/telegram-owner
+      TELEGRAM_CHAT_ID_FILE: /run/secrets/telegram-owner
+      KLEINANZEIGEN_AUTHORIZATION_FILE: /run/secrets/kleinanzeigen-authorization
+      RUNNER_SECRET_FILE: /run/secrets/runner-secret
+      RUNNER_URL: http://runner:8765
+      STATE_PATH: /state/watcher.sqlite
+      MODEL_CONCURRENCY: ${MODEL_CONCURRENCY:-10}
+      DAILY_MODEL_LIMIT: ${DAILY_MODEL_LIMIT:-30000}
+      SOURCE_DELAY_MS: ${SOURCE_DELAY_MS:-1000}
+    secrets:
+      [
+        telegram-token,
+        telegram-owner,
+        kleinanzeigen-authorization,
+        runner-secret,
+      ]
+    volumes: [watcher-state:/state]
+    depends_on:
+      runner:
+        condition: service_healthy
+    networks: [model, outbound]
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:8080/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "7" }
+  runner:
+    image: kleinanzeigen-watcher-runner
+    build:
+      context: .
+      target: runner
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 10s
+    environment:
+      RUNNER_SECRET_FILE: /run/secrets/runner-secret
+      MODEL_CONCURRENCY: ${MODEL_CONCURRENCY:-10}
+      CODEX_HOME: /agent-auth/codex
+    secrets: [runner-secret]
+    volumes:
+      - type: bind
+        source: ${CODEX_AUTH_HOME:?Set CODEX_AUTH_HOME in .env to the host Codex login directory}
+        target: /agent-auth/codex
+        bind:
+          create_host_path: false
+    networks: [model, outbound]
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:8765/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "7" }
+networks:
+  model:
+    internal: true
+  outbound: {}
+volumes:
+  watcher-state: {}
+secrets:
+  telegram-token:
+    file: ./secrets/telegram-token
+  telegram-owner:
+    file: ./secrets/telegram-owner
+  kleinanzeigen-authorization:
+    file: ./secrets/kleinanzeigen-authorization
+  runner-secret:
+    file: ./secrets/runner-secret

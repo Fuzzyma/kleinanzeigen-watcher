@@ -1,0 +1,86 @@
+{
+  "version": 3,
+  "fingerprint": "4de35b2011445b07b09578f4c840d18ad3696c7fc000e073b50a55eb815930b6",
+  "plan": {
+    "checks": [
+      {
+        "ruleId": "item",
+        "question": "Is the offered item a complete laptop, rather than an accessory or unrelated product?",
+        "checkType": "evidence",
+        "missingAction": "none",
+        "researchTask": ""
+      },
+      {
+        "ruleId": "requirement_0",
+        "question": "Does seller evidence indicate this laptop is suitable for continuous operation as an agent server?",
+        "checkType": "evidence",
+        "missingAction": "seller",
+        "researchTask": ""
+      },
+      {
+        "ruleId": "requirement_1",
+        "question": "Does seller evidence establish that this laptop is functional and usable, allowing cosmetic wear?",
+        "checkType": "evidence",
+        "missingAction": "seller",
+        "researchTask": ""
+      },
+      {
+        "ruleId": "requirement_2",
+        "question": "Does the listing offer nationwide shipping or pickup in Berlin or within 5 km?",
+        "checkType": "shipping_or_pickup",
+        "missingAction": "none",
+        "researchTask": ""
+      },
+      {
+        "ruleId": "requirement_3",
+        "question": "Does the listing offer nationwide shipping or pickup in Berlin or within 5 km?",
+        "checkType": "shipping_or_pickup",
+        "missingAction": "none",
+        "researchTask": ""
+      },
+      {
+        "ruleId": "mandatory_0",
+        "question": "Does the listing establish that this laptop has exactly 32 GB of installed RAM?",
+        "checkType": "evidence",
+        "missingAction": "web",
+        "researchTask": "Verify the exact laptop model's supported and installed memory configuration using manufacturer specifications or reliable model-specific references; do not infer installed RAM from the model family."
+      },
+      {
+        "ruleId": "mandatory_1",
+        "question": "Does the listing establish that this laptop's RAM is DDR4 or DDR5?",
+        "checkType": "evidence",
+        "missingAction": "web",
+        "researchTask": "Compare the exact laptop model against manufacturer specifications or reliable model-specific references to establish whether its RAM is DDR4 or DDR5."
+      },
+      {
+        "ruleId": "mandatory_2",
+        "question": "Does the listing establish at least 8 physical CPU cores, not threads?",
+        "checkType": "evidence",
+        "missingAction": "web",
+        "researchTask": "Check the exact processor model against authoritative specifications to establish physical core count, distinguishing cores from threads."
+      },
+      {
+        "ruleId": "mandatory_3",
+        "question": "Does the listing establish that this laptop includes an SSD?",
+        "checkType": "evidence",
+        "missingAction": "web",
+        "researchTask": "Verify whether the exact laptop configuration includes an SSD using listing configuration details or authoritative model-specific specifications; do not infer storage type from the model family."
+      },
+      {
+        "ruleId": "mandatory_4",
+        "question": "Is the listed item price for this laptop at most €350, excluding shipping costs?",
+        "checkType": "item_price",
+        "missingAction": "none",
+        "researchTask": ""
+      }
+    ],
+    "photoQuestion": "Could the available listing photos resolve material visual condition concerns for this laptop?"
+  },
+  "plannerUsage": {
+    "input_tokens": 5336,
+    "cached_input_tokens": 0,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 916,
+    "reasoning_output_tokens": 361
+  }
+}

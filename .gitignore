@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+secrets/
+state/
+*.sqlite*
+*.log
+coverage/
+.test-build/
