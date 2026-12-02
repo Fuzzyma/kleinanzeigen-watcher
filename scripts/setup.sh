@@ -187,21 +187,28 @@ finish() {
 TOTAL_STAGES=3
 umask 077
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-mkdir -p secrets
-ENV_FILE=secrets/setup.env
-banner "Kleinanzeigen bot setup"
+USER_NAME="${1:-}"
+if [[ ! "$USER_NAME" =~ ^[a-z0-9][a-z0-9-]{0,31}$ ]]; then
+  printf 'Usage: scripts/setup.sh <user>\n'
+  printf '  <user> names the person this bot is for: lowercase letters, digits and dashes.\n'
+  exit 1
+fi
+mkdir -p "secrets/users/$USER_NAME"
+ENV_FILE="secrets/users/$USER_NAME/setup.env"
+banner "Kleinanzeigen bot setup for $USER_NAME"
 stage "Create the dedicated Telegram bot"
 open_url "https://t.me/BotFather"
 step "Send /newbot to BotFather and choose the bot name and username."
-step "Copy the API token that BotFather returns. Do not reuse another service's bot."
+step "Copy the API token that BotFather returns. Every user needs a separate bot."
 ask_secret TELEGRAM_TOKEN "Paste the dedicated bot token:"
 write_env TELEGRAM_TOKEN "$TELEGRAM_TOKEN"
-node scripts/bootstrap.mjs prepare
-pause "Send the exact pairing message printed above to your new bot, then press Enter."
-stage "Pair your private account"
-node scripts/bootstrap.mjs pair
+node scripts/bootstrap.mjs prepare "$USER_NAME"
+pause "Have $USER_NAME send the exact pairing message printed above to the new bot, then press Enter."
+stage "Pair $USER_NAME's private account"
+node scripts/bootstrap.mjs pair "$USER_NAME"
 note "Only the account sending that one-time challenge is accepted as owner."
 stage "Connect the Codex login"
+note "Adding a user to a running install? Skip this stage and run: docker compose restart app"
 step "Copy .env.example to .env and set CODEX_AUTH_HOME to your Codex login folder (usually ~/.codex)."
 step "Run: docker compose build"
 step "Run: docker compose run --rm --no-deps --entrypoint codex runner login status"

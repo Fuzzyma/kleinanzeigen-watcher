@@ -2,7 +2,7 @@ import { checkedFactPlan, rules, planFingerprint } from "./facts.ts";
 import type { FactPlan, WatchInput } from "./facts.ts";
 import { finalizeAssessment, generationRule } from "./assessment.ts";
 import type { AssessmentWire } from "./assessment.ts";
-import { meetsNonNegotiables } from "./domain.ts";
+import { meetsNonNegotiables, WorkError } from "./domain.ts";
 import type { Entry, Run } from "./domain.ts";
 import type { Store } from "./store.ts";
 import type { Source } from "./source.ts";
@@ -53,6 +53,9 @@ export class ListingAssessor {
       return await pending;
     } catch (error) {
       signal.throwIfAborted();
+      // A busy runner says nothing about the plan; the job retries shortly.
+      if (error instanceof WorkError && error.code === "runner_busy")
+        throw error;
       this.store.put("fact-plan-failures", key, {
         reason: error instanceof Error ? error.message : "plan_failed",
         until: this.store.now() + 5 * 60_000,

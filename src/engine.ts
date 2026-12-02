@@ -263,7 +263,9 @@ export class Engine {
           } as T)
         : result.result;
     } catch (e) {
-      this.store.usageDone(usage, signal.aborted ? "canceled" : "failed");
+      if (e instanceof WorkError && e.code === "runner_busy")
+        this.store.usageDrop(usage);
+      else this.store.usageDone(usage, signal.aborted ? "canceled" : "failed");
       throw e;
     }
   }
@@ -320,7 +322,7 @@ export class Engine {
         )
       )
         this.incident("source", true, e.code, /_(401|403)$/.test(e.code));
-      else if (/^(runner_|codex_)/.test(e.code))
+      else if (/^(runner_|codex_)/.test(e.code) && e.code !== "runner_busy")
         this.incident("model", true, e.code, /_(401|403)$/.test(e.code));
     } finally {
       clearInterval(lease);

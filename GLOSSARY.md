@@ -4,6 +4,10 @@ A personal service for finding Kleinanzeigen listings that fit a buyer's request
 
 ## Language
 
+**User**:
+A person the service runs for. Each user has their own Telegram bot, private chat and database, and never sees another user's watchers or alerts.
+_Avoid_: Tenant, account
+
 **Search request**:
 The buyer's original description of what they want, including any requirements and preferences. Its wording is preserved even when later amendments change the current criteria.
 

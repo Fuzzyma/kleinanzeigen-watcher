@@ -9,24 +9,23 @@ services:
     init: true
     stop_grace_period: 45s
     environment:
-      TELEGRAM_TOKEN_FILE: /run/secrets/telegram-token
-      TELEGRAM_OWNER_ID_FILE: /run/secrets/telegram-owner
-      TELEGRAM_CHAT_ID_FILE: /run/secrets/telegram-owner
+      USERS_DIR: /run/users
       KLEINANZEIGEN_AUTHORIZATION_FILE: /run/secrets/kleinanzeigen-authorization
       RUNNER_SECRET_FILE: /run/secrets/runner-secret
       RUNNER_URL: http://runner:8765
-      STATE_PATH: /state/watcher.sqlite
+      STATE_DIR: /state
       MODEL_CONCURRENCY: ${MODEL_CONCURRENCY:-10}
       DAILY_MODEL_LIMIT: ${DAILY_MODEL_LIMIT:-30000}
       SOURCE_DELAY_MS: ${SOURCE_DELAY_MS:-1000}
-    secrets:
-      [
-        telegram-token,
-        telegram-owner,
-        kleinanzeigen-authorization,
-        runner-secret,
-      ]
-    volumes: [watcher-state:/state]
+    secrets: [kleinanzeigen-authorization, runner-secret]
+    volumes:
+      - watcher-state:/state
+      - type: bind
+        source: ./secrets/users
+        target: /run/users
+        read_only: true
+        bind:
+          create_host_path: false
     depends_on:
       runner:
         condition: service_healthy
@@ -56,7 +55,7 @@ services:
     stop_grace_period: 10s
     environment:
       RUNNER_SECRET_FILE: /run/secrets/runner-secret
-      MODEL_CONCURRENCY: ${MODEL_CONCURRENCY:-10}
+      RUNNER_CONCURRENCY: ${RUNNER_CONCURRENCY:-16}
       CODEX_HOME: /agent-auth/codex
     secrets: [runner-secret]
     volumes:
@@ -88,10 +87,6 @@ networks:
 volumes:
   watcher-state: {}
 secrets:
-  telegram-token:
-    file: ./secrets/telegram-token
-  telegram-owner:
-    file: ./secrets/telegram-owner
   kleinanzeigen-authorization:
     file: ./secrets/kleinanzeigen-authorization
   runner-secret:

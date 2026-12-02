@@ -267,7 +267,7 @@ if (
 ) {
   const server = runnerServer(
     secret("RUNNER_SECRET"),
-    numberSetting("MODEL_CONCURRENCY", 10, 1, 16),
+    numberSetting("RUNNER_CONCURRENCY", 16, 1, 64),
   ).listen(numberSetting("RUNNER_PORT", 8765, 1, 65535), "0.0.0.0");
   process.once("SIGTERM", () => server.stopWork());
   process.once("SIGINT", () => server.stopWork());

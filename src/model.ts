@@ -85,6 +85,8 @@ export class RemoteModel implements Model {
     } catch {
       throw new WorkError(signal?.aborted ? "canceled" : "runner_network");
     }
+    // All users share the runner; a full runner is a short wait, not a failure.
+    if (response.status === 429) throw new WorkError("runner_busy");
     if (!response.ok) throw new WorkError(`runner_http_${response.status}`);
     const body = JSON.parse(
       (await boundedBody(response, 2_000_000)).toString(),
