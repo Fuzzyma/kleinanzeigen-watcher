@@ -7,7 +7,7 @@ date: 2026-09-11
 
 Codex runs on a subscription login (ADR 0002), so the service sees neither the cost of a call nor the provider's remaining quota. A broad watcher can still produce thousands of calls a day. We therefore count calls instead of tokens or money:
 
-- Every model call is reserved atomically before dispatch against `DAILY_MODEL_LIMIT` per UTC day, across all workers. This includes every stage, plan compilation, interpretation, retries and calls that fail.
+- Every model call is reserved atomically before dispatch against `DAILY_MODEL_LIMIT` per UTC day, across all of a user's workers. Since ADR 0011 each user has their own allowance. This includes every stage, plan compilation, interpretation, retries and calls that fail. Calls the shared runner turns away as busy are not counted, because they never started.
 - When the allowance runs out, model work waits until 00:00 UTC or until the owner raises the limit. Work is never discarded.
 - Commands that need the model reply that they are saved and waiting for the reset.
 - `/stats` shows used, limit and remaining calls, the reset time, and per-stage counts and durations. These are the service's own counters, not the provider's quota.

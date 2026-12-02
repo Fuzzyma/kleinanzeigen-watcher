@@ -14,7 +14,7 @@ COPY --from=build /app/dist ./dist
 COPY scripts/backup.mjs ./scripts/backup.mjs
 RUN mkdir /state && chown node:node /state && chmod 700 /state
 USER node
-ENV NODE_ENV=production STATE_PATH=/state/watcher.sqlite
+ENV NODE_ENV=production STATE_DIR=/state USERS_DIR=/run/users
 CMD ["node", "dist/main.js"]
 
 FROM app AS runner

@@ -1,10 +1,13 @@
 import { DatabaseSync, backup } from "node:sqlite";
 import { chmod } from "node:fs/promises";
-const target = process.argv[2];
-if (!target)
-  throw new Error("Usage: node scripts/backup.mjs /absolute/backup.sqlite");
+import { join } from "node:path";
+const [user, target] = process.argv.slice(2);
+if (!/^[a-z0-9][a-z0-9-]{0,31}$/.test(user ?? "") || !target)
+  throw new Error(
+    "Usage: node scripts/backup.mjs <user> /absolute/backup.sqlite",
+  );
 const db = new DatabaseSync(
-  process.env.STATE_PATH ?? "./state/watcher.sqlite",
+  join(process.env.STATE_DIR ?? "./state", "users", user, "watcher.sqlite"),
   { readOnly: true },
 );
 await backup(db, target);

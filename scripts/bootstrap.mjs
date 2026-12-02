@@ -2,15 +2,21 @@ import { readFile, writeFile, mkdir, chmod, unlink } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 
 // No secrets in command arguments or output. Only dedicated bot setup reads.
-await mkdir("secrets", { recursive: true, mode: 0o700 });
-const mode = process.argv[2];
-const write = async (name, text) => {
-  await writeFile("secrets/" + name, text, { mode: 0o600 });
-  await chmod("secrets/" + name, 0o600);
+// Usage: node scripts/bootstrap.mjs <prepare|pair> <user>
+const [mode, user] = process.argv.slice(2);
+if (!/^[a-z0-9][a-z0-9-]{0,31}$/.test(user ?? "")) {
+  console.error("Name the user: lowercase letters, digits and dashes.");
+  process.exit(1);
+}
+const dir = `secrets/users/${user}/`;
+await mkdir(dir, { recursive: true, mode: 0o700 });
+const write = async (path, text) => {
+  await writeFile(path, text, { mode: 0o600 });
+  await chmod(path, 0o600);
 };
 try {
   if (mode === "prepare") {
-    const env = await readFile("secrets/setup.env", "utf8");
+    const env = await readFile(dir + "setup.env", "utf8");
     const token = env
       .split("\n")
       .find((s) => s.startsWith("TELEGRAM_TOKEN="))
@@ -22,16 +28,16 @@ try {
     });
     const body = await response.json();
     if (!body.ok || !body.result.is_bot) throw new Error("bot");
-    await write("telegram-token", token);
+    await write(dir + "telegram-token", token);
     const challenge = randomBytes(16).toString("hex");
-    await write("pairing-challenge", challenge);
+    await write(dir + "pairing-challenge", challenge);
     console.log(
       `Open https://t.me/${body.result.username}?start=${challenge} and tap Start.\nOr send exactly: /start ${challenge}`,
     );
   } else if (mode === "pair") {
-    const token = (await readFile("secrets/telegram-token", "utf8")).trim();
+    const token = (await readFile(dir + "telegram-token", "utf8")).trim();
     const challenge = (
-      await readFile("secrets/pairing-challenge", "utf8")
+      await readFile(dir + "pairing-challenge", "utf8")
     ).trim();
     const response = await fetch(
       `https://api.telegram.org/bot${token}/getUpdates`,
@@ -52,17 +58,15 @@ try {
     );
     const owners = [...new Set(matches.map((u) => String(u.message.from.id)))];
     if (owners.length !== 1) throw new Error("pairing");
-    await write("telegram-owner", owners[0]);
+    await write(dir + "telegram-owner", owners[0]);
     try {
       await readFile("secrets/runner-secret");
     } catch {
-      await write("runner-secret", randomBytes(32).toString("hex"));
+      await write("secrets/runner-secret", randomBytes(32).toString("hex"));
     }
-    await unlink("secrets/pairing-challenge");
-    await unlink("secrets/setup.env");
-    console.log(
-      "Dedicated bot and owner configured. Secret values were not printed.",
-    );
+    await unlink(dir + "pairing-challenge");
+    await unlink(dir + "setup.env");
+    console.log(`Bot for ${user} configured. Secret values were not printed.`);
   } else throw new Error("mode");
 } catch {
   console.error(

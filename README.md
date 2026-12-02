@@ -1,6 +1,6 @@
 # Kleinanzeigen watcher
 
-A personal Telegram bot that runs one-time searches and recurring watchers on Kleinanzeigen. It assesses each candidate listing's description, photos, fit and price with **gpt-6-luna through Codex at low reasoning**. Only listings that fit your request reach your chat.
+A personal Telegram bot that runs one-time searches and recurring watchers on Kleinanzeigen. It assesses each candidate listing's description, photos, fit and price with **gpt-6-luna through Codex at low reasoning**. Only listings that fit your request reach your chat. One install can serve a few people, such as family members, each with their own bot.
 
 - **[Set up](#set-up)** · **[Use it](#use-it)** · **[Operate it](#operate-it)** · **[Develop](#develop)**
 - Design decisions and their evidence: [`docs/adr/`](docs/adr/)
@@ -11,12 +11,12 @@ A personal Telegram bot that runs one-time searches and recurring watchers on Kl
 ## How it works
 
 ```
-Telegram ──▶ app ──▶ Kleinanzeigen app API (search, details, photos)
-               │
-               └──▶ runner ──▶ Codex (gpt-6-luna): interpret requests, plan criteria, assess listings
+Telegram bot per user ──▶ app ──▶ Kleinanzeigen app API (search, details, photos)
+                           │
+                           └──▶ runner ──▶ Codex (gpt-6-luna): interpret requests, plan criteria, assess listings
 ```
 
-- **app** (`src/main.ts`) polls Telegram, schedules searches, and stores all state in one SQLite database. It delivers alerts through a durable outbox.
+- **app** (`src/main.ts`) runs one bot per user. Each bot polls its own Telegram chat, schedules that user's searches and keeps them in the user's own SQLite database. It delivers alerts through a durable outbox. All users share one paced Kleinanzeigen connection ([ADR 0011](docs/adr/0011-one-bot-and-database-per-user-in-one-app.md)).
 - **runner** (`src/runner.ts`) is a separate container that runs bounded Codex jobs on the host's Codex login. Only the app can reach it.
 - For each listing that may be new, the app fetches its details and rejects non-EUR or over-budget prices in code. Every remaining listing gets **one combined assessment call**, which reviews up to 12 photos, does web research and judges fit and value. A criteria plan compiled once per watcher revision guides that call ([ADR 0008](docs/adr/0008-single-combined-luna-assessment-per-listing.md)).
 
@@ -52,14 +52,16 @@ If the last command fails, make sure Docker is running and your user can access 
 
 ### 1. Create and pair your Telegram bot
 
+Pick a short name for yourself, such as `anna`. It names your folder under `secrets/users/` and your database; nobody sees it in Telegram.
+
 ```sh
-bash scripts/setup.sh
+bash scripts/setup.sh anna
 ```
 
 1. In Telegram, open **@BotFather**, send `/newbot` and follow the prompts. BotFather gives you a **bot token**.
 2. Paste the token into the wizard and press Enter. The terminal may not show what you paste.
 3. The wizard prints a link and a `/start` message with a one-time code. From the Telegram account that should control the watcher, open the link and tap **Start**. If Telegram sends a plain `/start`, send the full message from the wizard instead.
-4. Return to the terminal and press Enter. The wizard saves the bot token and paired chat ID in `secrets/`. It also creates the shared secret the two services use with each other.
+4. Return to the terminal and press Enter. The wizard saves the bot token and paired chat ID in `secrets/users/anna/`. It also creates the shared secret the two services use with each other.
 
 ### 2. Save the Kleinanzeigen credential
 
@@ -126,7 +128,7 @@ The containers run as UID 1000, which must be able to read `secrets/` and read a
 ### 4. Start
 
 ```sh
-docker compose run --rm --no-deps app node dist/main.js check-config   # expect "ok":true
+docker compose run --rm --no-deps app node dist/main.js check-config   # expect "ok":true and your user
 docker compose up -d
 docker compose ps                                                       # both services healthy
 ```
@@ -135,7 +137,7 @@ In the private chat with your bot, send `/help`. Then try `/search Lego bis 50 E
 
 ## Use it
 
-Only the paired private owner chat is accepted ([ADR 0003](docs/adr/0003-telegram-is-the-only-interface-for-a-single-owner.md)). The app registers these commands with Telegram on startup, so they also appear in the chat's command menu. A command sent without its argument asks for it or offers a picker.
+Each bot accepts only the private chat of the user it was paired with ([ADR 0011](docs/adr/0011-one-bot-and-database-per-user-in-one-app.md)). The app registers these commands with Telegram on startup, so they also appear in the chat's command menu. A command sent without its argument asks for it or offers a picker.
 
 | Command                                 | Effect                                                                                    |
 | --------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -166,9 +168,20 @@ A new or edited watcher introduces up to three existing matches; **Mehr anzeigen
 - **Restarts.** All state, checkpoints and outgoing messages survive restarts. An uncertain Telegram send is retried at most twice, so a rare duplicate is possible ([ADR 0004](docs/adr/0004-bounded-telegram-retries-accept-rare-duplicates.md)).
 - **Failures.** Source, auth and model failures stay visible as errors or partial work. They never become empty results or rejected listings. Failed AI calls retry after 30 s, 1, 2, 4, 8, 16 and 32 minutes, then hourly.
 - **Notifications.** A service outage is reported once after 30 minutes. Actionable auth and config failures are reported immediately, and recovery is silent. A temporary Kleinanzeigen IP-range block pauses the source for at least an hour and shows only in `/status`.
-- **Daily allowance.** `DAILY_MODEL_LIMIT` (default 30,000 calls, reset at 00:00 UTC) defers work rather than dropping it ([ADR 0006](docs/adr/0006-daily-model-call-allowance.md)).
+- **Daily allowance.** Each user has their own `DAILY_MODEL_LIMIT` (default 30,000 calls, reset at 00:00 UTC). Reaching it defers that user's work rather than dropping it, and never blocks other users ([ADR 0006](docs/adr/0006-daily-model-call-allowance.md)).
 - **Alert cleanup.** Alerts are rechecked hourly. If a listing is gone (HTTP 404 or 410, or `ad-status: DELETED`), its alert is deleted while Telegram still allows that (48 hours). Older alerts are shortened to "Nicht mehr verfügbar". Network errors and blocks never count as deletion.
 - **Retention.** Results are kept for 90 days ([ADR 0005](docs/adr/0005-sqlite-state-with-retention-and-compact-views.md)).
+
+### Add another user
+
+Every user needs their own Telegram bot. Run the wizard with their name, have them open the printed link from their own Telegram account, and restart the app:
+
+```sh
+bash scripts/setup.sh ben       # skip its last stage; Codex is already connected
+docker compose restart app
+```
+
+Users can't see each other's watchers, results or alerts. They share your Codex login and its usage limits, and one Kleinanzeigen connection whose pacing applies to everyone together. To remove a user, stop the app, delete `secrets/users/<name>/`, and start it again. Their database stays in the state volume under `users/<name>/` until you delete it.
 
 ### Day to day
 
@@ -179,26 +192,29 @@ docker compose up -d                         # start again, or apply .env change
 git pull && docker compose build && docker compose up -d   # update
 ```
 
-The app also writes structured event logs (no payloads or secrets) to `logs/` in the state volume and keeps them for 7 days. Both services expose `/healthz`, which Compose uses for its health checks.
+The app also writes structured event logs (no payloads or secrets) to `users/<name>/logs/` in the state volume and keeps them for 7 days. Both services expose `/healthz`, which Compose uses for its health checks.
 
 ### Settings
 
 Set these in `.env`. Compose sets the remaining paths and secret files itself.
 
-| Variable            | Default  | Purpose                                                   |
-| ------------------- | -------- | --------------------------------------------------------- |
-| `CODEX_AUTH_HOME`   | required | Host folder with the Codex login, mounted into the runner |
-| `MODEL_CONCURRENCY` | `10`     | Parallel model calls (1–16)                               |
-| `DAILY_MODEL_LIMIT` | `30000`  | Model calls per UTC day before work is deferred           |
-| `SOURCE_DELAY_MS`   | `1000`   | Minimum gap between Kleinanzeigen requests (at least 100) |
+| Variable             | Default  | Purpose                                                                  |
+| -------------------- | -------- | ------------------------------------------------------------------------ |
+| `CODEX_AUTH_HOME`    | required | Host folder with the Codex login, mounted into the runner                |
+| `MODEL_CONCURRENCY`  | `10`     | Parallel model calls per user (1–16)                                     |
+| `DAILY_MODEL_LIMIT`  | `30000`  | Model calls per user and UTC day before that user's work is deferred     |
+| `RUNNER_CONCURRENCY` | `16`     | Model calls running at once across all users (1–64)                      |
+| `SOURCE_DELAY_MS`    | `1000`   | Minimum gap between Kleinanzeigen requests, for all users (at least 100) |
+
+When the runner is full, a user's call waits a few seconds and tries again. That wait doesn't count against the daily allowance.
 
 ### Backups
 
-Back up SQLite consistently, not by copying the file:
+Each user has their own database. Back it up consistently, not by copying the file:
 
 ```sh
-docker compose exec app node scripts/backup.mjs /tmp/watcher-backup.sqlite
-docker compose cp app:/tmp/watcher-backup.sqlite ./watcher-backup.sqlite
+docker compose exec app node scripts/backup.mjs anna /tmp/anna.sqlite
+docker compose cp app:/tmp/anna.sqlite ./anna.sqlite
 ```
 
 Restore only while the app is stopped. Back up the Codex login folder separately. Never delete volumes during an upgrade.
@@ -223,12 +239,11 @@ To run outside Docker, install the `codex` CLI on your `PATH` and build with `pn
 
 1. Start the runner with `RUNNER_SECRET_FILE` and `CODEX_HOME` set: `pnpm runner`. It listens on `RUNNER_PORT`, default 8765.
 2. Start the app with `pnpm start` and these variables set:
-   - `TELEGRAM_TOKEN_FILE`, `TELEGRAM_OWNER_ID_FILE` and `TELEGRAM_CHAT_ID_FILE` (the owner file);
    - `KLEINANZEIGEN_AUTHORIZATION_FILE`;
    - `RUNNER_SECRET_FILE`;
    - `RUNNER_URL=http://127.0.0.1:8765`.
 
-   State goes to `STATE_PATH`, default `./state/watcher.sqlite`, and the health endpoint listens on `HEALTH_PORT`, default 8080. Each secret can also be passed directly as the variable without `_FILE`. `pnpm check-config` validates the settings without printing secrets.
+   Users are read from `USERS_DIR`, default `./secrets/users`, with one folder per user holding `telegram-token` and `telegram-owner`. State goes to `STATE_DIR`, default `./state`, and the health endpoint listens on `HEALTH_PORT`, default 8080. Both secrets can also be passed directly as the variable without `_FILE`. `pnpm check-config` validates the settings without printing secrets.
 
 `node scripts/check-command-latency.mjs <backup.sqlite>` replays Telegram commands against a database backup and rolls back every write. Run it after `pnpm build` to catch commands that would read too much history.
 

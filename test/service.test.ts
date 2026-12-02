@@ -2062,3 +2062,69 @@ test("browsing and background delivery skip large rejected entries and sent mess
   x.controller.handle(update(4007, `/remove ${w.id}`));
   x.store.close();
 });
+
+test("a runner busy with other users' calls defers the listing without spending allowance, attempts or an incident", async () => {
+  const x = setup();
+  x.source.pages = [[listing(1)]];
+  const call = x.model.call.bind(x.model);
+  let busy = true;
+  x.model.call = async <T>(
+    stage: Stage,
+    input: unknown,
+    images?: string[],
+    signal?: AbortSignal,
+  ) => {
+    if (busy && stage === "assess") throw new WorkError("runner_busy");
+    return call<T>(stage, input, images, signal);
+  };
+  x.engine.createWatcher("Laptop", [], criteria);
+  const run = x.store.all<Run>("runs")[0];
+  await drain(x);
+  const job = x.store.jobs(run.id).find((j) => j.kind === "evaluate")!;
+  assert.equal(job.status, "pending");
+  assert.equal(job.attempts, 0);
+  assert.equal(job.available, x.store.now() + 15_000);
+  assert.deepEqual(
+    x.store.db
+      .prepare("SELECT stage FROM usage ORDER BY rowid")
+      .all()
+      .map((r) => r.stage),
+    ["fact_plan"],
+    "only calls the runner accepted count against the daily allowance",
+  );
+  assert.equal(x.store.get("incidents", "model"), undefined);
+  busy = false;
+  x.advance(15_000);
+  await drain(x);
+  assert.equal(x.store.get<Run>("runs", run.id)!.status, "complete");
+  assert.equal(x.store.get<Entry>("entries", run.id + ":1")!.accepted, true);
+  x.store.close();
+});
+
+test("a busy runner during plan compilation retries instead of assessing without a plan", async () => {
+  const x = setup();
+  x.source.pages = [[listing(1)]];
+  const call = x.model.call.bind(x.model);
+  let busy = true;
+  x.model.call = async <T>(
+    stage: Stage,
+    input: unknown,
+    images?: string[],
+    signal?: AbortSignal,
+  ) => {
+    if (busy && stage === "fact_plan") throw new WorkError("runner_busy");
+    return call<T>(stage, input, images, signal);
+  };
+  x.engine.createWatcher("Laptop", [], criteria);
+  await drain(x);
+  assert.equal(x.model.calls.includes("assess"), false);
+  assert.equal(x.store.all("fact-plan-failures").length, 0);
+  busy = false;
+  x.advance(15_000);
+  await drain(x);
+  assert.deepEqual(
+    x.model.calls.filter((s) => s !== "interpret"),
+    ["fact_plan", "assess"],
+  );
+  x.store.close();
+});

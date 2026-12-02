@@ -408,7 +408,9 @@ export class Store {
       .run(job.id);
   }
   retry(job: Job, e: WorkError) {
-    const deferred = e.code === "daily_limit" || e.code === "source_backoff";
+    const deferred = ["daily_limit", "source_backoff", "runner_busy"].includes(
+      e.code,
+    );
     const automatic =
       job.kind === "evaluate" ||
       job.kind === "interpret" ||
@@ -424,7 +426,9 @@ export class Store {
     const available = deferred
       ? Math.max(
           this.now() + 1000,
-          e.retryAt ?? this.now() + (e.code === "daily_limit" ? DAY : 60_000),
+          e.retryAt ??
+            this.now() +
+              ({ daily_limit: DAY, runner_busy: 15_000 }[e.code] ?? 60_000),
         )
       : Math.max(e.retryAt ?? 0, this.now() + delay);
     this.db
@@ -485,6 +489,12 @@ export class Store {
         .run(key, day, stage, this.now());
       return key;
     });
+  }
+  /** Forgets a reservation for a call the runner turned away before starting it. */
+  usageDrop(key: string) {
+    this.db
+      .prepare("DELETE FROM usage WHERE id=? AND state='running'")
+      .run(key);
   }
   usageDone(key: string, state: string, tokens?: unknown) {
     this.db

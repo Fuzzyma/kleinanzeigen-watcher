@@ -33,7 +33,7 @@ Bounded checks in September 2026 confirmed the following:
 - A fresh process reused the saved ChatGPT login.
 - Four concurrent image jobs finished in 7.22 seconds in total.
 
-Concurrency now defaults to 10 slots (`MODEL_CONCURRENCY`, at most 16).
+Concurrency now defaults to 10 slots per user (`MODEL_CONCURRENCY`, at most 16). Since ADR 0011 the runner has its own cap for all users together (`RUNNER_CONCURRENCY`, default 16, at most 64).
 
 ## Considered options
 

@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by 0011
 date: 2026-09-11
 ---
 
@@ -13,3 +13,7 @@ This is a personal service for one buyer. A Telegram bot is the only user interf
 - Callbacks use short opaque tokens bound to the owner, the action, a stable entity or run ID and its revision. Stale buttons explain how to refresh instead of applying a different action. Telegram update IDs are stored so that a redelivered update cannot repeat a change.
 - Read-only commands and simple controls work without a model call. This includes status, stats, result browsing, pause and remove. They keep working when the daily allowance is used up.
 - Multiple users, public onboarding, billing, buying items and contacting sellers are out of scope. Supporting other users would mean redesigning authorization and state, not just changing configuration.
+
+## Superseded
+
+ADR 0011 lets one app serve several users. Each user still gets their own bot and database, and within each bot the rules above still apply.

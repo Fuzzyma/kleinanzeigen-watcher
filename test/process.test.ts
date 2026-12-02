@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, writeFile, rm, readdir, readFile } from "node:fs/promises";
+import {
+  mkdtemp,
+  mkdir,
+  writeFile,
+  rm,
+  readdir,
+  readFile,
+} from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { spawn, spawnSync } from "node:child_process";
@@ -22,8 +29,20 @@ test("actual application process exposes health, stops cleanly and reopens persi
   assert.ok(address && typeof address === "object");
   const port = address.port;
   await new Promise<void>((r) => socket.close(() => r()));
-  const state = join(root, "watcher.sqlite");
-  const initial = new Store(state);
+  const usersDir = join(root, "users"),
+    stateDir = join(root, "state");
+  for (const [name, n] of [
+    ["me", 1],
+    ["brother", 2],
+  ] as const) {
+    await mkdir(join(usersDir, name), { recursive: true });
+    await writeFile(join(usersDir, name, "telegram-token"), `${n}:testsecret`);
+    await writeFile(join(usersDir, name, "telegram-owner"), String(n));
+  }
+  const state = (name: string) =>
+    join(stateDir, "users", name, "watcher.sqlite");
+  await mkdir(join(stateDir, "users", "me"), { recursive: true });
+  const initial = new Store(state("me"));
   initial.put("settings", "sentinel", "survives");
   initial.close();
   try {
@@ -38,18 +57,13 @@ test("actual application process exposes health, stops cleanly and reopens persi
         {
           env: {
             ...process.env,
-            TELEGRAM_TOKEN: "123:testsecret",
-            TELEGRAM_TOKEN_FILE: "",
-            TELEGRAM_OWNER_ID: "1",
-            TELEGRAM_OWNER_ID_FILE: "",
-            TELEGRAM_CHAT_ID: "1",
-            TELEGRAM_CHAT_ID_FILE: "",
+            USERS_DIR: usersDir,
             KLEINANZEIGEN_AUTHORIZATION: "testsecret",
             KLEINANZEIGEN_AUTHORIZATION_FILE: "",
             RUNNER_SECRET: "testsecret",
             RUNNER_SECRET_FILE: "",
             RUNNER_URL: "http://127.0.0.1:1",
-            STATE_PATH: state,
+            STATE_DIR: stateDir,
             HEALTH_PORT: String(port),
           },
           stdio: "ignore",
@@ -61,7 +75,8 @@ test("actual application process exposes health, stops cleanly and reopens persi
         for (let i = 0; i < 50; i++) {
           try {
             const r = await fetch(`http://127.0.0.1:${port}/healthz`);
-            healthy = r.ok && (await r.json()).ok;
+            const body = await r.json();
+            healthy = r.ok && body.ok && body.users === 2;
             if (healthy) break;
           } catch {
             /* starting */
@@ -78,17 +93,27 @@ test("actual application process exposes health, stops cleanly and reopens persi
       } finally {
         child.kill("SIGKILL");
       }
-      const reopened = new Store(state);
+      const reopened = new Store(state("me"));
       assert.equal(reopened.get("settings", "sentinel"), "survives");
       reopened.close();
-    }
-    for (const file of await readdir(join(root, "logs")))
+      const other = new Store(state("brother"));
       assert.equal(
-        (await readFile(join(root, "logs", file), "utf8")).includes(
-          "testsecret",
-        ),
-        false,
+        other.get("settings", "sentinel"),
+        undefined,
+        "users never share a database",
       );
+      other.close();
+    }
+    for (const name of ["me", "brother"]) {
+      const logs = join(stateDir, "users", name, "logs");
+      const files = await readdir(logs);
+      assert.ok(files.length);
+      for (const file of files)
+        assert.equal(
+          (await readFile(join(logs, file), "utf8")).includes("testsecret"),
+          false,
+        );
+    }
   } finally {
     await rm(root, { recursive: true, force: true });
   }
