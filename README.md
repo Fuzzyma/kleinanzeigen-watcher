@@ -8,6 +8,8 @@ A personal Telegram bot that runs one-time searches and recurring watchers on Kl
 
 > **Before you use it:** the watcher reads Kleinanzeigen through the undocumented API of its Android app. Kleinanzeigen's terms require express written consent for automated data collection, and this project has no such agreement ([ADR 0001](docs/adr/0001-read-listings-through-the-android-app-api.md)). You are responsible for how you use it. Keep the default pacing, and never work around a block.
 
+> **AI-developed:** this project was developed heavily with AI. Before you run it, review the code and decide whether the risk is acceptable to you. It comes without any warranty ([MIT license](LICENSE)).
+
 ## How it works
 
 ```
@@ -248,6 +250,10 @@ To run outside Docker, install the `codex` CLI on your `PATH` and build with `pn
 `node scripts/check-command-latency.mjs <backup.sqlite>` replays Telegram commands against a database backup and rolls back every write. Run it after `pnpm build` to catch commands that would read too much history.
 
 Record new architectural decisions as ADRs in [`docs/adr/`](docs/adr/). Contributor and agent conventions are in [`AGENTS.md`](AGENTS.md).
+
+## Contributing
+
+Contributions are welcome, but there is no guarantee that they will be accepted.
 
 ## License
 
